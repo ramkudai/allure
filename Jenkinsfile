@@ -22,7 +22,7 @@ pipeline {
         stage('Run UI Tests') {
             steps {
                 echo 'Running Playwright tests'
-                bat 'mvn -B clean test'
+                sh 'mvn -B clean test'
             }
         }
     }
