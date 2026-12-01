@@ -7,6 +7,7 @@ pipeline {
     }
 
     tools {
+        maven 'Maven'
         allure 'Allure'
     }
 
@@ -16,6 +17,13 @@ pipeline {
             steps {
                 echo 'Getting source code from Git'
                 checkout scm
+            }
+        }
+
+        stage('Check Environment') {
+            steps {
+                sh 'java -version'
+                sh 'mvn -version'
             }
         }
 
@@ -30,19 +38,13 @@ pipeline {
     post {
         always {
 
-            echo 'Publishing JUnit results'
-
             junit testResults: 'target/surefire-reports/*.xml',
                   allowEmptyResults: true
-
-            echo 'Generating Allure report'
 
             allure([
                 includeProperties: false,
                 jdk: '',
-                results: [[
-                    path: 'target/allure-results'
-                ]]
+                results: [[path: 'target/allure-results']]
             ])
 
             archiveArtifacts(
