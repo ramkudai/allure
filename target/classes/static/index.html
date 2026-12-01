@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QA-Shop — учебный магазин</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: Arial, sans-serif; background: #f4f6f9; color: #202938; }
+        header { background: #172554; color: white; padding: 22px max(24px, calc((100% - 1050px)/2)); }
+        header h1 { margin: 0; font-size: 25px; }
+        main { max-width: 1050px; margin: 28px auto; padding: 0 20px; display: grid; grid-template-columns: 1.5fr 1fr; gap: 22px; }
+        section { background: white; border-radius: 12px; padding: 22px; box-shadow: 0 4px 18px #17255412; }
+        h2 { margin-top: 0; }
+        .product { border: 1px solid #e2e8f0; border-radius: 9px; padding: 15px; margin: 12px 0; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+        .product p { margin: 5px 0 0; color:#64748b; font-size:14px; }
+        button { border:0; border-radius:7px; padding:10px 14px; cursor:pointer; background:#2563eb; color:white; font-weight:600; }
+        button:hover { background:#1d4ed8; }
+        button:disabled { background:#94a3b8; cursor:not-allowed; }
+        .remove { background:#dc2626; padding:6px 10px; }
+        .cart-row { display:flex; justify-content:space-between; align-items:center; gap:10px; border-bottom:1px solid #e2e8f0; padding:10px 0; }
+        input { width:100%; padding:11px; border:1px solid #cbd5e1; border-radius:7px; margin:8px 0 12px; }
+        #message { margin-top:12px; font-weight:600; }
+        .muted { color:#64748b; }
+        @media(max-width:720px) { main { grid-template-columns:1fr; } }
+    </style>
+</head>
+<body>
+<header><h1>QA-Shop</h1></header>
+<main>
+    <section>
+        <h2>Каталог товаров</h2>
+        <div id="products" aria-label="Список товаров"></div>
+    </section>
+    <section>
+        <h2>Корзина (<span id="cart-count">0</span>)</h2>
+        <div id="cart"><p class="muted">Корзина пуста</p></div>
+        <p><strong>Итого: <span id="total">0</span> ₸</strong></p>
+        <label for="customer-name">Имя покупателя</label>
+        <input id="customer-name" placeholder="Введите имя">
+        <button id="checkout" disabled>Оформить заказ</button>
+        <div id="message" role="status" aria-live="polite"></div>
+    </section>
+</main>
+<script>
+    const cart = new Map();
+    let products = [];
+
+    async function loadProducts() {
+        const response = await fetch('/api/products');
+        products = await response.json();
+        document.querySelector('#products').innerHTML = products.map(p => `
+            <article class="product" data-product-id="${p.id}">
+                <div>
+                    <strong>${p.name}</strong>
+                    <p>${p.description} · ${p.price.toLocaleString('ru-RU')} ₸</p>
+                </div>
+                <button class="add-to-cart" data-id="${p.id}">В корзину</button>
+            </article>
+        `).join('');
+    }
+
+    function renderCart() {
+        const cartElement = document.querySelector('#cart');
+        const entries = [...cart.entries()];
+        document.querySelector('#cart-count').textContent =
+            entries.reduce((sum, [, quantity]) => sum + quantity, 0);
+        const total = entries.reduce((sum, [id, quantity]) => {
+            const product = products.find(p => p.id === id);
+            return sum + product.price * quantity;
+        }, 0);
+        document.querySelector('#total').textContent = total.toLocaleString('ru-RU');
+
+        if (entries.length === 0) {
+            cartElement.innerHTML = '<p class="muted">Корзина пуста</p>';
+        } else {
+            cartElement.innerHTML = entries.map(([id, quantity]) => {
+                const product = products.find(p => p.id === id);
+                return `<div class="cart-row" data-cart-id="${id}">
+                    <span>${product.name} × <span class="quantity">${quantity}</span></span>
+                    <button class="remove" data-remove="${id}">Удалить</button>
+                </div>`;
+            }).join('');
+        }
+        document.querySelector('#checkout').disabled = entries.length === 0;
+    }
+
+    document.querySelector('#products').addEventListener('click', event => {
+        const button = event.target.closest('.add-to-cart');
+        if (!button) return;
+        const id = Number(button.dataset.id);
+        cart.set(id, (cart.get(id) || 0) + 1);
+        document.querySelector('#message').textContent = 'Товар добавлен в корзину';
+        renderCart();
+    });
+
+    document.querySelector('#cart').addEventListener('click', event => {
+        const button = event.target.closest('[data-remove]');
+        if (!button) return;
+        cart.delete(Number(button.dataset.remove));
+        document.querySelector('#message').textContent = 'Товар удалён из корзины';
+        renderCart();
+    });
+
+    document.querySelector('#checkout').addEventListener('click', async () => {
+        const customerName = document.querySelector('#customer-name').value.trim();
+        if (!customerName) {
+            document.querySelector('#message').textContent = 'Введите имя покупателя';
+            return;
+        }
+        const response = await fetch('/api/orders', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({customerName, productIds: [...cart.keys()]})
+        });
+        const result = await response.json();
+        if (response.ok) {
+            document.querySelector('#message').textContent = `Заказ №${result.orderId} оформлен`;
+            cart.clear();
+            renderCart();
+        } else {
+            document.querySelector('#message').textContent = 'Не удалось оформить заказ';
+        }
+    });
+
+    loadProducts().then(renderCart);
+</script>
+</body>
+</html>
