@@ -26,7 +26,7 @@ pipeline {
             steps {
                 echo "Selected browser: ${params.BROWSER}"
 
-                bat "mvn -B clean test -Dbrowser=${params.BROWSER}"
+                sh "mvn -B clean test -Dbrowser=${params.BROWSER}"
             }
         }
     }
