@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: com.example.qashop.ShopUiTest
 -------------------------------------------------------------------------------
-Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 21.72 s -- in com.example.qashop.ShopUiTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 18.93 s -- in com.example.qashop.ShopUiTest

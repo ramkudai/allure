@@ -42,7 +42,6 @@ void launchBrowser() {
     BrowserType browserType = switch (browserName) {
         case "chromium" -> playwright.chromium();
         case "firefox" -> playwright.firefox();
-        case "webkit" -> playwright.webkit();
         default -> throw new IllegalArgumentException(
             "Unsupported browser: " + browserName
         );

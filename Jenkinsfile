@@ -10,7 +10,7 @@ pipeline {
     parameters {
         choice(
             name: 'BROWSER',
-            choices: ['chromium', 'firefox', 'webkit'],
+            choices: ['chromium', 'firefox'],
             description: 'Select browser for UI tests'
         )
     }
