@@ -3,6 +3,7 @@ pipeline {
     agent any
 
     tools {
+        maven 'Maven'
         allure 'Allure'
     }
 
@@ -19,6 +20,13 @@ pipeline {
         stage('Checkout') {
             steps {
                 echo 'Getting project from Git'
+            }
+        }
+
+        stage('Check Tools') {
+            steps {
+                sh 'java -version'
+                sh 'mvn -version'
             }
         }
 
@@ -39,8 +47,10 @@ pipeline {
                 results: [[path: 'target/allure-results']]
             ])
 
-            junit testResults: 'target/surefire-reports/*.xml',
-                  allowEmptyResults: true
+            junit(
+                testResults: 'target/surefire-reports/*.xml',
+                allowEmptyResults: true
+            )
         }
     }
 }
