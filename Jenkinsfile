@@ -2,55 +2,45 @@
 pipeline {
     agent any
 
-    options {
-        skipDefaultCheckout(true)
+    tools {
+        allure 'Allure'
     }
 
-    tools {
-        maven 'Maven'
-        allure 'Allure'
+    parameters {
+        choice(
+            name: 'BROWSER',
+            choices: ['chromium', 'firefox', 'webkit'],
+            description: 'Select browser for UI tests'
+        )
     }
 
     stages {
 
         stage('Checkout') {
             steps {
-                echo 'Getting source code from Git'
-                checkout scm
-            }
-        }
-
-        stage('Check Environment') {
-            steps {
-                sh 'java -version'
-                sh 'mvn -version'
+                echo 'Getting project from Git'
             }
         }
 
         stage('Run UI Tests') {
             steps {
-                echo 'Running Playwright tests'
-                sh 'mvn -B clean test'
+                echo "Selected browser: ${params.BROWSER}"
+
+                bat "mvn -B clean test -Dbrowser=${params.BROWSER}"
             }
         }
     }
 
     post {
         always {
-
-            junit testResults: 'target/surefire-reports/*.xml',
-                  allowEmptyResults: true
-
             allure([
                 includeProperties: false,
                 jdk: '',
                 results: [[path: 'target/allure-results']]
             ])
 
-            archiveArtifacts(
-                artifacts: 'target/surefire-reports/**, target/allure-results/**',
-                allowEmptyArchive: true
-            )
+            junit testResults: 'target/surefire-reports/*.xml',
+                  allowEmptyResults: true
         }
     }
 }
