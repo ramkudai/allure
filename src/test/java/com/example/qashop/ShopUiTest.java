@@ -50,7 +50,7 @@ void launchBrowser() {
 
     browser = browserType.launch(
         new BrowserType.LaunchOptions()
-            .setHeadless(false)
+            .setHeadless(true)
     );
 
     System.out.println(
