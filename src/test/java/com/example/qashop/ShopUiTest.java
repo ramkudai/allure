@@ -29,13 +29,34 @@ class ShopUiTest {
     private BrowserContext context;
     private Page page;
 
-    @BeforeAll
-    void launchBrowser() {
-        playwright = Playwright.create();
-        browser = playwright.chromium().launch(
-    new BrowserType.LaunchOptions().setHeadless(true)
-);
-    }
+    
+@BeforeAll
+void launchBrowser() {
+    playwright = Playwright.create();
+
+    String browserName = System.getProperty(
+        "browser",
+        "chromium"
+    ).toLowerCase();
+
+    BrowserType browserType = switch (browserName) {
+        case "chromium" -> playwright.chromium();
+        case "firefox" -> playwright.firefox();
+        case "webkit" -> playwright.webkit();
+        default -> throw new IllegalArgumentException(
+            "Unsupported browser: " + browserName
+        );
+    };
+
+    browser = browserType.launch(
+        new BrowserType.LaunchOptions()
+            .setHeadless(true)
+    );
+
+    System.out.println(
+        "Running tests in browser: " + browserName
+    );
+}
 
     @BeforeEach
     void openApplication() {
